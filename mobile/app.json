@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "ScreenQuest",
+    "slug": "screenquest",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "screenquest",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
+      }
+    },
+    "android": {
+      "package": "com.screenquest.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#58cc02"
+      }
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Разрешите ScreenQuest записать рассказ о прочитанной книге."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Выберите фотографию чистого стола.",
+          "cameraPermission": "Сделайте фотографию чистого стола.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-secure-store",
+      "expo-asset"
+    ]
+  }
+}

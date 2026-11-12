@@ -1,26 +1,63 @@
-# ScreenQuest — Full-Stack Web/PWA Platform
+# ScreenQuest
 
-ScreenQuest is a Progressive Web Application (Next.js 14 App Router + TypeScript + Tailwind CSS + Prisma/SQLite + Vitest) designed for children aged 7–10 (Grades 2–4) and their working parents in Almaty (`Asia/Almaty`, UTC+5). It replaces evening screen-time battles with a neutral digital referee between 14:00 and 20:00.
+Нативное приложение для Android и iPhone: кабинеты родителя, ребёнка и администратора внутри приложения, без переходов в браузер. React Native / Expo development client. Сервер API — Next.js, TypeScript, Prisma/SQLite; тесты — Vitest. Дизайн использует SVG-иконки без эмодзи.
 
-## Quick Start
+## Что готово и что ещё нужно
 
-```bash
-# 1. Install dependencies
+Реализованы аккаунты и разделение доступа, привязка ребёнка, задания, фото/аудио, таймеры, нативный административный кабинет и настройки ограничиваемых приложений. Добавлены повторяемые автоматические тесты и произвольные задания с подтверждением родителем, нативная интеграция Android/iOS и фоновая синхронизация Android.
+
+**Готовых APK/IPA пока нет.** Android prebuild и JS-сборки проходят, но компиляция APK остановилась: доступна Java 8, Gradle требует Java 17+, Android SDK не настроен. Для iPhone нужен Apple Developer, которого пока нет. Реальную блокировку на телефоне нельзя считать проверенной до установки самостоятельной сборки.
+
+Подробная инструкция, границы Android/iOS и текущий предел фоновой синхронизации iPhone: **[mobile/NATIVE_SETUP.md](mobile/NATIVE_SETUP.md)**.
+
+## Сервер
+
+Нужен Node.js 22+. В PowerShell можно использовать `npm.cmd`.
+
+```sh
 npm install
-
-# 2. Generate Prisma client, push SQLite schema (file:./dev.db), and seed 8 pilot families
-npm run db:setup
-
-# 3. Run Vitest unit test suite
-npm test
-
-# 4. Start development server
+npm run setup
 npm run dev
 ```
 
-## Dedicated Role Portals
+Сервер слушает порт 3000. Setup создаёт `.env`, SQLite и персональный `ADMIN_PASSWORD`, если он ещё не задан. Реальные семьи сохраняются; вымышленные семьи не создаются. На Windows останавливайте сервер перед Prisma generate/setup, иначе его DLL может быть заблокирована процессом Node.
 
-- **Unified Launcher (`/`)**: Overview of the 8 seeded pilot families (`ASEL01`, `NURL02`, `MADI03`, `YERL04`, `DINA05`, `AIGE06`, `DAUR07`, `SAUL08`) and live Lean Startup telemetry summary.
-- **Child Tablet Portal (`/child/[code]`)**: Gamified, high-contrast quest board with the 4-Digit Passcode Vault, live countdown timer (with 5-minute warning chime), auto-graded 5-question Math & English Quiz (`>= 4/5`), 30-second Reading Voice Recorder (`MediaRecorder` API + desktop demo fallback), Clean Desk Photo Uploader, and 5-second real-time polling.
-- **Parent Dashboard (`/parent/[code]`)**: Executive mobile-first view with Today's quest progress, 7-Day OS Passcode Rotation table, one-tap **Emergency Unlock (Bypass Rules)** button (which logs `parentBypassed = true` to PBR), Daily 20:30 Evening Check-in card (CFER & PBR), and Day 7 Subscription / Deposit Commitment card (`1,000 KZT` 2-week deposit / `3,500 KZT/month` plan).
-- **Moderator & Telemetry Studio (`/admin`)**: Live Verification Queue with one-click `[Approve (+20m)]` and `[Ask to Redo]` buttons (automatically wiping raw child media blobs upon verification for privacy) + real-time TCR, PBR, CFER, Novelty Decay (Days 1–3 vs. Days 5–7), Automated Decision Verdict (`SUPPORTED`, `MIXED`, `WEAKENED`), and CSV export.
+## Телефон
+
+После подготовки Android/iOS development build по инструкции:
+
+```sh
+npm run mobile:install
+npm run mobile
+```
+
+Эта команда всегда выбирает `mobile/`. Телефон подключается установленным приложением ScreenQuest. Для просмотра интерфейса в Expo Go допускается `npm run mobile -- --go`; системная блокировка в Expo Go недоступна и не имитируется.
+
+API определяется по адресу Metro с портом 3000. В «Подключение» можно указать LAN-адрес компьютера. Для публичного сервера нужен HTTPS, адрес задаётся в `mobile/.env` через `EXPO_PUBLIC_API_URL`. Пароль администратора и доступ к базе остаются на сервере.
+
+## Сценарий семьи
+
+1. Родитель регистрируется по почте и паролю, добавляет ребёнка и передаёт одноразовый код.
+2. Ребёнок подключает свой телефон. Его сессия открывает только его задания.
+3. Родитель выбирает приложения ребёнка в разделе «Игры и соцсети», задаёт задание и награду.
+4. Автоматический тест проверяется сервером при ≥4/5; произвольное задание подтверждается взрослым. Задание повторяется по окончании каждой награды до отключения правила.
+5. Администратор входит внутри приложения с серверным паролем, проверяет фото/аудио и видит семьи/метрики.
+
+Ограничиваются выбранные приложения. Настройки, телефон и ScreenQuest остаются доступны. Обычный Android-контроль не защищён от удаления приложения/отзыва системных разрешений. На iPhone требуется Apple Family Sharing; выбор приложений iPhone с Android-устройства родителя недоступен. Удалённые изменения iOS сейчас применяются при открытии/возвращении ScreenQuest в foreground.
+
+## Проверки и данные
+
+```sh
+npm test
+npm run mobile:typecheck
+npm run mobile:export
+npm run build
+# При запущенном API:
+npm run test:mobile-api
+npm run test:smoke
+npx tsx scripts/smoke-controls.ts
+```
+
+Временные тестовые аккаунты удаляются после API-проверок. Сессии хранятся на устройстве в SecureStore, на сервере — только хеши токенов. Пароли хешируются scrypt. Родители видят только своих детей; администратор — все зарегистрированные семьи. Исходные фото/аудио доступны только администратору и удаляются после проверки. Время хранится в UTC, отображается в Asia/Almaty.
+
+Таймер сохраняется в базе и нативном модуле. Изменения Android синхронизируются фоновым сервисом; iOS имеет указанный выше предел. Нативные проверки на физическом оборудовании ещё обязательны. Подробности клиента: [mobile/README.md](mobile/README.md).

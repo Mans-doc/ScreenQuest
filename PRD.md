@@ -3,6 +3,14 @@
 
 ## 1. Core Value Proposition & User Roles
 
+### Real-family access (current requirement)
+
+- The first page offers Parent, Child, and Administrator entry points without listing families.
+- Parents register/sign in with email and password, add children, and see only their own children's monitoring and settings.
+- Parents connect each child's device using a single-use 15-minute pairing code. Children have a dedicated session and can access only their own quests, rewards, and timer.
+- Administrators sign in separately and see all registered families, verification submissions, and telemetry.
+- New families have no synthetic pilot history. The former eight demo families are removed by setup and never recreated.
+
 ScreenQuest separates the **Buyer/Payer (Working Parent)** from the **End User (Child aged 7–10)** by acting as a neutral digital referee between 14:00 and 20:00.
 
 ### Role 1: Child App View (`/child/[familyCode]`)

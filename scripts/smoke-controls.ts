@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { PrismaClient } from '@prisma/client';
+import { getQuiz } from '../src/services/quiz.service';
+process.loadEnvFile('.env');
+const db=new PrismaClient(),base=process.env.TEST_BASE_URL??'http://localhost:3000',tag=`control-${Date.now()}`;
+class Client{token='';async call(action:string,body?:object,status=200){const res=await fetch(`${base}/api/${action}`,{method:body?'POST':'GET',headers:{'X-ScreenQuest-Client':'expo',...(body?{'Content-Type':'application/json'}:{}),...(this.token?{Authorization:`Bearer ${this.token}`}:{})},body:body?JSON.stringify(body):undefined});const result=await res.json();assert.equal(res.status,status,`${action}: ${JSON.stringify(result)}`);if(result.token)this.token=result.token;return result;}}
+async function main(){const a=new Client(),b=new Client(),child=new Client(),policy=new Client();const emails=[`${tag}-a@example.invalid`,`${tag}-b@example.invalid`];try{
+  for(const [client,i] of [[a,0],[b,1]] as const)await client.call('register',{email:emails[i],name:`Control parent ${i}`,password:'Control-test-only-password'});
+  const invite=await a.call('add-child',{name:'Control test child',grade:2});await child.call('pair-child',{pairingCode:invite.pairingCode});
+  const family=await db.family.findUniqueOrThrow({where:{parentCode:invite.parentCode}});const id=`device-${tag}`;const apps=[{id:'org.example.game',name:'Test game',type:'app'}];
+  const registration=await child.call('register-device',{deviceId:id,platform:'android',name:'Test device',apps});policy.token=registration.policyToken;
+  await a.call('register-device',{deviceId:id,platform:'android',apps},401);
+  const rule={code:invite.parentCode,deviceId:id,enabled:true,mode:'PARENT_REVIEW',title:'Read ten pages',rewardMinutes:20,selected:apps,selectionData:''};
+  await b.call('save-control',rule,403);await child.call('save-control',rule,401);
+  await a.call('save-control',{...rule,selected:[{id:'com.android.settings',name:'Settings',type:'app'}]},400);
+  await a.call('save-control',rule);const initial=await child.call('control');assert.ok(initial.enabled);assert.equal(initial.title,rule.title);assert.deepEqual(initial.devices[0].selected,apps);
+  const native=await policy.call('device-policy');assert.ok(native.enabled);assert.deepEqual(native.apps,['org.example.game']);assert.equal(native.deadline,0);
+  await policy.call('me',undefined,401);await policy.call('save-control',rule,401);
+  await child.call('submit-parent-task',{});await child.call('submit-parent-task',{},400);
+  let attempt=await db.parentTaskAttempt.findFirstOrThrow({where:{familyId:family.id,status:'SUBMITTED'}});
+  await b.call('review-parent-task',{code:invite.parentCode,id:attempt.id,status:'APPROVED'},403);
+  await a.call('review-parent-task',{code:invite.parentCode,id:attempt.id,status:'APPROVED'});await a.call('review-parent-task',{code:invite.parentCode,id:attempt.id,status:'APPROVED'},400);
+  let pass=await db.dailyPasscode.findUniqueOrThrow({where:{familyId_dayNumber:{familyId:family.id,dayNumber:1}}});assert.equal(pass.earnedMinutes,20);assert.ok(pass.sessionEndsAt!.getTime()>Date.now());
+  await child.call('submit-parent-task',{},400);await child.call('quests',{code:family.code,type:'QUIZ',answers:[0,0,0,0,0]},400);
+  await db.dailyPasscode.update({where:{id:pass.id},data:{sessionEndsAt:new Date(0)}});await child.call('submit-parent-task',{});
+  attempt=await db.parentTaskAttempt.findFirstOrThrow({where:{familyId:family.id,status:'SUBMITTED'}});await a.call('review-parent-task',{code:invite.parentCode,id:attempt.id,status:'APPROVED'});
+  pass=await db.dailyPasscode.findUniqueOrThrow({where:{id:pass.id}});assert.equal(pass.earnedMinutes,40);
+  await db.dailyPasscode.update({where:{id:pass.id},data:{sessionEndsAt:new Date(0)}});
+  await a.call('save-control',{...rule,mode:'QUIZ',title:'Complete five questions'});
+  const correct=getQuiz(2,1).map(q=>q.answer);
+  assert.equal((await child.call('complete-control-quiz',{answers:correct.map(n=>(n+1)%4)})).passed,false);
+  assert.equal((await child.call('complete-control-quiz',{answers:correct})).passed,true);
+  await child.call('complete-control-quiz',{answers:correct},400);
+  await db.dailyPasscode.update({where:{id:pass.id},data:{sessionEndsAt:new Date(0)}});
+  assert.equal((await child.call('complete-control-quiz',{answers:correct})).passed,true);
+  assert.equal((await db.dailyPasscode.findUniqueOrThrow({where:{id:pass.id}})).earnedMinutes,80);
+  await a.call('bypass',{code:invite.parentCode});assert.equal((await policy.call('device-policy')).enabled,false);await child.call('submit-parent-task',{},400);
+  const state=await child.call('control');await policy.call('device-policy-ack',{state:'disabled',revision:state.revision});assert.equal((await db.childDevice.findUniqueOrThrow({where:{id}})).appliedRevision,state.revision);
+  const rotated=await child.call('register-device',{deviceId:id,platform:'android',name:'Test device',apps});assert.notEqual(rotated.policyToken,policy.token);await policy.call('device-policy',undefined,401);
+  console.log('PASS: parent ownership, device inventory/selection, protected apps, scoped native sync token, parent-only approval, duplicate protection, repeating quests, quiz bypass prevention, parent disable and token rotation.');
+}finally{await db.parentAccount.deleteMany({where:{email:{in:emails}}});}}
+main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>db.$disconnect());

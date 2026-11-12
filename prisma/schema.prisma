@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "sqlite"
+  url = env("DATABASE_URL")
+}
+model Family {
+  id String @id @default(cuid())
+  code String @unique
+  parentName String
+  childName String
+  childGrade Int
+  baselineConflictsPerWeek Int @default(7)
+  currentDay Int @default(1)
+  wtpCommitted Boolean @default(false)
+  createdAt DateTime @default(now())
+  // Separate parent capability; child links cannot edit passcodes or bypass rules.
+  parentCode String @unique @default(cuid())
+  wtpPlan String?
+  wtpCommittedAt DateTime?
+  parentId String?
+  parent ParentAccount? @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  pairingHash String? @unique
+  pairingExpiresAt DateTime?
+  sessions AuthSession[]
+  controlsEnabled Boolean @default(false)
+  requiredTask String @default("Выполни задание, чтобы продолжить")
+  taskRewardMinutes Int @default(20)
+  controlTaskMode String @default("QUIZ")
+  controlRevision Int @default(0)
+  devices ChildDevice[]
+  taskAttempts ParentTaskAttempt[]
+  passcodes DailyPasscode[]
+  submissions QuestSubmission[]
+  logs DailyLog[]
+}
+model ChildDevice {
+  id String @id
+  familyId String
+  platform String
+  name String
+  inventory String @default("[]")
+  blockedApps String @default("[]")
+  selectionData String @default("")
+  enforcementState String @default("not_configured")
+  appliedRevision Int @default(-1)
+  policyTokenHash String? @unique
+  lastSeenAt DateTime @default(now())
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+model ParentTaskAttempt {
+  id String @id @default(cuid())
+  familyId String
+  title String
+  rewardMinutes Int
+  status String @default("SUBMITTED")
+  submittedAt DateTime @default(now())
+  resolvedAt DateTime?
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+model ParentAccount {
+  id String @id @default(cuid())
+  email String @unique
+  name String
+  passwordHash String
+  createdAt DateTime @default(now())
+  families Family[]
+  sessions AuthSession[]
+}
+model AuthSession {
+  id String @id @default(cuid())
+  tokenHash String @unique
+  role String
+  parentId String?
+  familyId String?
+  parent ParentAccount? @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  family Family? @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([expiresAt])
+}
+model AuthAttempt {
+  key String @id
+  count Int @default(1)
+  expiresAt DateTime
+}
+model DailyPasscode {
+  id String @id @default(cuid())
+  familyId String
+  dayNumber Int
+  passcode String
+  earnedMinutes Int @default(0)
+  unlockedAt DateTime?
+  sessionEndsAt DateTime?
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  @@unique([familyId, dayNumber])
+}
+model QuestSubmission {
+  id String @id @default(cuid())
+  familyId String
+  dayNumber Int
+  type String
+  status String @default("PENDING")
+  score Int?
+  mediaDataUrl String?
+  rewardMinutes Int
+  submittedAt DateTime @default(now())
+  verifiedAt DateTime?
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  @@unique([familyId, dayNumber, type])
+  @@index([status])
+}
+model DailyLog {
+  id String @id @default(cuid())
+  familyId String
+  dayNumber Int
+  conflictFreeExit Boolean @default(false)
+  parentBypassed Boolean @default(false)
+  notes String?
+  loggedAt DateTime @default(now())
+  checkedInAt DateTime?
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  @@unique([familyId, dayNumber])
+}
