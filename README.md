@@ -1,18 +1,18 @@
 # ScreenQuest
 
-Нативное приложение для Android и iPhone: кабинеты родителя, ребёнка и администратора внутри приложения, без переходов в браузер. React Native / Expo development client. Сервер API — Next.js, TypeScript, Prisma/SQLite; тесты — Vitest. Дизайн использует SVG-иконки без эмодзи.
+A native Android and iPhone app with dedicated parent, child, and administrator portals. All portals run inside the app without opening a browser. The mobile client uses React Native and an Expo development build; the API uses Next.js, TypeScript, and Prisma/SQLite. Tests run with Vitest. The interface uses SVG icons without emoji.
 
-## Что готово и что ещё нужно
+## Implementation status
 
-Реализованы аккаунты и разделение доступа, привязка ребёнка, задания, фото/аудио, таймеры, нативный административный кабинет и настройки ограничиваемых приложений. Добавлены повторяемые автоматические тесты и произвольные задания с подтверждением родителем, нативная интеграция Android/iOS и фоновая синхронизация Android.
+Implemented features include accounts and role-based access, child pairing, quests, photo/audio submissions, persistent timers, a native administrator portal, and app restriction settings. The code also includes recurring automatically graded quizzes, custom tasks approved by parents, Android/iOS native integrations, and Android background policy synchronization.
 
-**Готовых APK/IPA пока нет.** Android prebuild и JS-сборки проходят, но компиляция APK остановилась: доступна Java 8, Gradle требует Java 17+, Android SDK не настроен. Для iPhone нужен Apple Developer, которого пока нет. Реальную блокировку на телефоне нельзя считать проверенной до установки самостоятельной сборки.
+**No installable APK or IPA has been produced yet.** Android prebuild and JavaScript bundle exports pass, but APK compilation is blocked in the current development environment: Java 8 is installed, Gradle requires Java 17 or later, and the Android SDK is not configured. iPhone installation requires an Apple Developer account, which is not yet available for this project. Actual app blocking remains unverified until native builds are installed and tested on physical devices.
 
-Подробная инструкция, границы Android/iOS и текущий предел фоновой синхронизации iPhone: **[mobile/NATIVE_SETUP.md](mobile/NATIVE_SETUP.md)**.
+See **[mobile/NATIVE_SETUP.md](mobile/NATIVE_SETUP.md)** for native build instructions, platform limitations, and the current limits of iOS background synchronization. The detailed mobile guides are currently in Russian.
 
-## Сервер
+## Run the API server
 
-Нужен Node.js 22+. В PowerShell можно использовать `npm.cmd`.
+Requires Node.js 22 or later. On Windows PowerShell, use `npm.cmd` if script execution policy blocks `npm.ps1`.
 
 ```sh
 npm install
@@ -20,44 +20,44 @@ npm run setup
 npm run dev
 ```
 
-Сервер слушает порт 3000. Setup создаёт `.env`, SQLite и персональный `ADMIN_PASSWORD`, если он ещё не задан. Реальные семьи сохраняются; вымышленные семьи не создаются. На Windows останавливайте сервер перед Prisma generate/setup, иначе его DLL может быть заблокирована процессом Node.
+The server listens on port 3000. Setup creates `.env`, initializes SQLite, and generates a private `ADMIN_PASSWORD` if one has not been configured. Existing real families are preserved; no demo families are created. On Windows, stop the server before running Prisma generation or setup to prevent a running Node process from locking the Prisma engine DLL.
 
-## Телефон
+## Run the mobile app
 
-После подготовки Android/iOS development build по инструкции:
+After preparing and installing an Android or iOS development build using the native setup guide:
 
 ```sh
 npm run mobile:install
 npm run mobile
 ```
 
-Эта команда всегда выбирает `mobile/`. Телефон подключается установленным приложением ScreenQuest. Для просмотра интерфейса в Expo Go допускается `npm run mobile -- --go`; системная блокировка в Expo Go недоступна и не имитируется.
+The launcher always selects the project in `mobile/`. Open the installed ScreenQuest development client on your phone to connect to Metro. To preview the interface in Expo Go, run `npm run mobile -- --go`. OS-level app blocking is unavailable in Expo Go and is not simulated. To clear Metro's cache, append `--clear`, for example `npm run mobile -- --go --clear`.
 
-API определяется по адресу Metro с портом 3000. В «Подключение» можно указать LAN-адрес компьютера. Для публичного сервера нужен HTTPS, адрес задаётся в `mobile/.env` через `EXPO_PUBLIC_API_URL`. Пароль администратора и доступ к базе остаются на сервере.
+The client infers the API host from Metro's address and uses port 3000. You can enter your computer's LAN address in the app's connection settings. A public API must use HTTPS; configure its address through `EXPO_PUBLIC_API_URL` in `mobile/.env`. Administrator credentials and database access remain on the server.
 
-## Сценарий семьи
+## Family workflow
 
-1. Родитель регистрируется по почте и паролю, добавляет ребёнка и передаёт одноразовый код.
-2. Ребёнок подключает свой телефон. Его сессия открывает только его задания.
-3. Родитель выбирает приложения ребёнка в разделе «Игры и соцсети», задаёт задание и награду.
-4. Автоматический тест проверяется сервером при ≥4/5; произвольное задание подтверждается взрослым. Задание повторяется по окончании каждой награды до отключения правила.
-5. Администратор входит внутри приложения с серверным паролем, проверяет фото/аудио и видит семьи/метрики.
+1. A parent registers with an email and password, adds a child, and shares a one-time pairing code.
+2. The child connects their phone. Their session grants access only to their own quests.
+3. The parent selects apps in the games and social apps section, then configures a task and a time reward.
+4. The server automatically passes a quiz at a score of at least 4/5. Custom tasks require parent approval. Tasks become available again after each reward expires, until the parent disables the rule.
+5. An administrator signs in inside the app using the server-configured password, reviews photo/audio submissions, and monitors families and metrics.
 
-Ограничиваются выбранные приложения. Настройки, телефон и ScreenQuest остаются доступны. Обычный Android-контроль не защищён от удаления приложения/отзыва системных разрешений. На iPhone требуется Apple Family Sharing; выбор приложений iPhone с Android-устройства родителя недоступен. Удалённые изменения iOS сейчас применяются при открытии/возвращении ScreenQuest в foreground.
+Restrictions target selected apps. Settings, the dialer, and ScreenQuest remain available. Standard Android app control does not prevent uninstalling the app or revoking its system permissions. iPhone control requires Apple Family Sharing; an Android parent device cannot select apps on a child's iPhone. Remote iOS rule changes currently synchronize when the child opens ScreenQuest or brings it back to the foreground.
 
-## Проверки и данные
+## Validation and data handling
 
 ```sh
 npm test
 npm run mobile:typecheck
 npm run mobile:export
 npm run build
-# При запущенном API:
+# With the API server running:
 npm run test:mobile-api
 npm run test:smoke
 npx tsx scripts/smoke-controls.ts
 ```
 
-Временные тестовые аккаунты удаляются после API-проверок. Сессии хранятся на устройстве в SecureStore, на сервере — только хеши токенов. Пароли хешируются scrypt. Родители видят только своих детей; администратор — все зарегистрированные семьи. Исходные фото/аудио доступны только администратору и удаляются после проверки. Время хранится в UTC, отображается в Asia/Almaty.
+API checks create and remove their own temporary test accounts. Sessions are stored on the device with SecureStore; the server stores only token hashes. Passwords are hashed with scrypt. Parents can access only their own children; administrators can view all registered families. Raw photo/audio submissions are available only to administrators and are deleted after review. Timestamps are stored in UTC and displayed in `Asia/Almaty`.
 
-Таймер сохраняется в базе и нативном модуле. Изменения Android синхронизируются фоновым сервисом; iOS имеет указанный выше предел. Нативные проверки на физическом оборудовании ещё обязательны. Подробности клиента: [mobile/README.md](mobile/README.md).
+Timer deadlines are persisted in the database and native module. Android policy changes synchronize through a background service; iOS has the foreground synchronization limit described above. Physical-device validation is still required. See [mobile/README.md](mobile/README.md) for more client details.
