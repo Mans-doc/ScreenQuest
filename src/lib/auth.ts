@@ -34,7 +34,7 @@ export async function setSession(role: Role, ids: {parentId?:string;familyId?:st
   }
   await db.authSession.deleteMany({where:{expiresAt:{lte:new Date()}}});
   await db.authSession.create({data:{role,tokenHash:hashToken(token),...ids,expiresAt:new Date(Date.now()+maxAge*1000)}});
-  if(req.headers.get('x-screenquest-client')!=='expo') response.cookies.set(sessionCookie(role),token,{httpOnly:true,sameSite:'lax',secure:(process.env.APP_ORIGIN??req.url).startsWith('https:'),maxAge,path:'/'});
+  if(req.headers.get('x-screenquest-client')!=='expo') response.cookies.set(sessionCookie(role),token,{httpOnly:true,sameSite:'lax',secure:(process.env.APP_ORIGIN??process.env.RENDER_EXTERNAL_URL??req.url).startsWith('https:'),maxAge,path:'/'});
   return token;
 }
 export async function sessionResponse(role:Role,ids:{parentId?:string;familyId?:string},req:NextRequest,payload:Record<string,unknown>) {

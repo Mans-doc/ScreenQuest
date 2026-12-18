@@ -89,7 +89,7 @@ export async function handleGet(req: NextRequest, action: string) {
 function failure(e:unknown) { const message=e instanceof Error?e.message:'Request failed'; return NextResponse.json({error:message.includes('Prisma')?'Не удалось сохранить изменения. Попробуйте ещё раз.':message},{status:e instanceof AccessError?e.status:400}); }
 export async function handlePost(req: NextRequest, action: string) {
   try {
-    assert(isAllowedRequestOrigin({origin:req.headers.get('origin'),host:req.headers.get('host'),requestUrl:req.url,publicOrigin:process.env.APP_ORIGIN}),'Cross-origin request rejected');
+    assert(isAllowedRequestOrigin({origin:req.headers.get('origin'),host:req.headers.get('host'),requestUrl:req.url,publicOrigin:process.env.APP_ORIGIN||process.env.RENDER_EXTERNAL_URL}),'Cross-origin request rejected');
     assert(Number(req.headers.get('content-length')??0)<8_000_000,'Upload too large');
     const b=await req.json();
     assert(b && typeof b==='object' && !Array.isArray(b),'Некорректный запрос.');

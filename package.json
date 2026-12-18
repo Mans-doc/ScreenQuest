@@ -7,6 +7,7 @@
     "dev": "next dev --hostname 0.0.0.0",
     "build": "next build",
     "start": "next start --hostname 0.0.0.0",
+    "start:render": "node scripts/start-render.mjs",
     "mobile": "node scripts/start-mobile.mjs",
     "mobile:install": "npm --prefix mobile install",
     "mobile:typecheck": "npm --prefix mobile run typecheck",
