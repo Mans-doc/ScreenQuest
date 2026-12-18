@@ -14,11 +14,14 @@ if (dbUrl.startsWith('file:')) {
   if (!existsSync(dbPath)) closeSync(openSync(dbPath, 'a'));
 }
 
-const push = spawnSync('npx', ['prisma', 'db', 'push', '--skip-generate'], {
-  stdio: 'inherit',
-  shell: process.platform === 'win32',
-  env: process.env,
-});
+const prismaCli = resolve('node_modules/prisma/build/index.js');
+const nextCli = resolve('node_modules/next/dist/bin/next');
+
+const push = spawnSync(
+  process.execPath,
+  [prismaCli, 'db', 'push', '--skip-generate', '--accept-data-loss'],
+  { stdio: 'inherit', env: process.env },
+);
 
 if (push.status !== 0) {
   console.error('Failed to push Prisma schema on startup.');
@@ -26,10 +29,10 @@ if (push.status !== 0) {
 }
 
 const port = process.env.PORT || '3000';
-const child = spawn('npx', ['next', 'start', '--hostname', '0.0.0.0', '--port', port], {
-  stdio: 'inherit',
-  shell: process.platform === 'win32',
-  env: process.env,
-});
+const child = spawn(
+  process.execPath,
+  [nextCli, 'start', '--hostname', '0.0.0.0', '--port', port],
+  { stdio: 'inherit', env: process.env },
+);
 
 child.on('exit', (code) => process.exit(code ?? 0));
