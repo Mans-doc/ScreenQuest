@@ -40,7 +40,7 @@ export async function syncControl(state:ControlState){
         const signature=JSON.stringify([state.revision,state.sessionEndsAt,device.selected]);
         if(signature!==applied){
           if(Platform.OS==='android'){
-            library.configureAndroid({overlayTitle:'Время для задания',overlayText:state.title,notificationTitle:'Время для задания',notificationText:state.title,overlayBackgroundColor:'#f7faf3'});
+            library.configureAndroid({overlayTitle:'Время для задания',overlayText:state.title,notificationTitle:'Время для задания',notificationText:state.title,overlayBackgroundColor:'#EFF6FF'});
             library.setBlockedApps(device.selected.filter(a=>!essential.has(a.id)).map(a=>a.id));
             native!.setSessionDeadline(state.sessionEndsAt?new Date(state.sessionEndsAt).getTime():0);
             library.startMonitoring();

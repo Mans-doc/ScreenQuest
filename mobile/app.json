@@ -5,6 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "screenquest",
+    "platforms": ["ios", "android"],
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
     "ios": {
@@ -18,8 +19,8 @@
     "android": {
       "package": "com.screenquest.app",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#58cc02"
+        "foregroundImage": "./assets/icon-foreground.png",
+        "backgroundColor": "#2563EB"
       }
     },
     "plugins": [

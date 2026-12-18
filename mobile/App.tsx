@@ -8,7 +8,7 @@ import { AuthScreen } from './src/auth-screen';
 import { ParentHome, ParentDetail } from './src/parent';
 import { ChildScreen } from './src/child';
 import { AdminScreen } from './src/admin';
-import { Brand, Btn, Notice, Owl, Screen, s } from './src/ui';
+import { Brand, Btn, Notice, Penguin, Screen, colors, s } from './src/ui';
 
 function Application(){
   const [me,setMe]=useState<Me|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[selected,setSelected]=useState<string|null>(null);
@@ -16,7 +16,7 @@ function Application(){
   useEffect(()=>{onUnauthorized(()=>{setMe(null);setSelected(null);setError('Сессия завершена. Войдите снова или получите новый код у родителя.');});initialize().then(load).catch(e=>{setError((e as Error).message);setLoading(false);});return()=>onUnauthorized(()=>{});},[load]);
   async function logout(){try{if(me)await api('logout',{role:me.role});}catch{}finally{await clearSession();setMe(null);setSelected(null);setError('');}}
   function confirmLogout(){Alert.alert('Выйти из приложения?','Для повторного входа ребёнку понадобится новый код от родителя.',[{text:'Остаться',style:'cancel'},{text:'Выйти',style:'destructive',onPress:()=>void logout()}]);}
-  if(loading)return <Screen><Brand/><Owl large/><ActivityIndicator size="large" color="#58cc02"/><Text style={[s.text,s.center]}>Готовим ваше приключение…</Text></Screen>;
+  if(loading)return <Screen><Brand/><Penguin large/><ActivityIndicator size="large" color={colors.primary}/><Text style={[s.text,s.center]}>Готовим ваше приключение…</Text></Screen>;
   if(error&&hasSession()&&!me)return <Screen><Brand/><Notice text={error} error/><Btn label="Повторить" onPress={()=>void load()}/><Btn tone="soft" label="Выйти и изменить подключение" onPress={()=>void logout()}/></Screen>;
   if(!me)return <AuthScreen initialError={error} onLoggedIn={load}/>;
   if(me.role==='parent')return selected?<ParentDetail key={selected} code={selected} onBack={()=>{setSelected(null);void load();}} onLogout={confirmLogout}/>:<ParentHome initial={me} onSelect={setSelected} onLogout={confirmLogout}/>;

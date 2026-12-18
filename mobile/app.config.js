@@ -7,7 +7,7 @@ module.exports=({config})=>preview?{
   ...config,
   ios:{...config.ios,bundleIdentifier:'com.screenquest.app',...(team?{appleTeamId:team}:{}),entitlements:{'com.apple.developer.family-controls':true,'com.apple.security.application-groups':['group.com.screenquest.app']}},
   plugins:[...(config.plugins??[]),['expo-app-blocker',{
-    ios:{appGroup:'group.com.screenquest.app',shield:{title:'Время для задания',subtitle:'Игры и соцсети откроются после выполнения задания в ScreenQuest.',primaryButtonLabel:'Перейти к заданиям',secondaryButtonLabel:'Закрыть',primaryButtonColor:'#58c900',backgroundColor:'#f7faf3'}},
-    android:{scheme:'screenquest',overlayTitle:'Время для задания',overlayText:'Открой ScreenQuest и выполни задание родителя.',overlayBackgroundColor:'#f7faf3'}
+    ios:{appGroup:'group.com.screenquest.app',shield:{title:'Время для задания',subtitle:'Игры и соцсети откроются после выполнения задания в ScreenQuest.',primaryButtonLabel:'Перейти к заданиям',secondaryButtonLabel:'Закрыть',primaryButtonColor:'#2563EB',backgroundColor:'#EFF6FF'}},
+    android:{scheme:'screenquest',overlayTitle:'Время для задания',overlayText:'Открой ScreenQuest и выполни задание родителя.',overlayBackgroundColor:'#EFF6FF'}
   }]],
 };
