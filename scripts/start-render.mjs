@@ -2,6 +2,10 @@ import { existsSync, mkdirSync, closeSync, openSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { spawnSync, spawn } from 'node:child_process';
 
+if (existsSync('.env') && typeof process.loadEnvFile === 'function') {
+  process.loadEnvFile('.env');
+}
+
 const dbUrl = process.env.DATABASE_URL || 'file:./dev.db';
 process.env.DATABASE_URL = dbUrl;
 
